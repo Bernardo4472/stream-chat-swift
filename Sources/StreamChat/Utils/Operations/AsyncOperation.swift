@@ -14,6 +14,11 @@ class AsyncOperation: BaseOperation, @unchecked Sendable {
     private(set) var executionBlock: (AsyncOperation, @escaping @Sendable (_ output: Output) -> Void) -> Void
     private var executedRetries = 0
 
+    /// Called instead of `executionBlock` when the operation was cancelled before it started
+    /// (for example by `APIClient.flushRequestsQueue()`). Without it a cancelled operation
+    /// finishes silently and whoever waits for its result waits forever.
+    var onCancelledBeforeStart: (@Sendable () -> Void)?
+
     var canRetry: Bool {
         executedRetries < maxRetries && !isCancelled && !isFinished
     }
@@ -26,6 +31,9 @@ class AsyncOperation: BaseOperation, @unchecked Sendable {
 
     override func start() {
         if isCancelled {
+            let onCancelledBeforeStart = self.onCancelledBeforeStart
+            self.onCancelledBeforeStart = nil
+            onCancelledBeforeStart?()
             isFinished = true
             return
         }

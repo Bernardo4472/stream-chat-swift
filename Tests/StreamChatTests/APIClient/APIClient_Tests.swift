@@ -558,6 +558,75 @@ final class APIClient_Tests: XCTestCase {
         XCTEnsureRequestsWereExecuted(times: 1)
     }
 
+    func test_flushRequestsQueue_completesRequestsThatNeverRan_withCancelledError() {
+        // A disconnect flushes the queue while it is paused (here by recovery mode). Requests that
+        // never ran must still complete: a send that never reports back blocks its channel's
+        // message queue until the app is relaunched.
+        apiClient.enterRecoveryMode()
+        decoder.decodeRequestResponse = .success(TestUser(name: "test"))
+
+        let completed = expectation(description: "every flushed request completes")
+        completed.expectedFulfillmentCount = 3
+        // Completions arrive on the queue's threads, so collect them under a lock.
+        let lock = NSLock()
+        nonisolated(unsafe) var errors: [Error] = []
+        (1...3).forEach { _ in
+            self.apiClient.request(endpoint: Endpoint<TestUser>.mock()) { result in
+                lock.lock()
+                if case let .failure(error) = result { errors.append(error) }
+                lock.unlock()
+                completed.fulfill()
+            }
+        }
+
+        apiClient.flushRequestsQueue()
+        apiClient.exitRecoveryMode()
+
+        wait(for: [completed], timeout: defaultTimeout)
+        XCTAssertEqual(errors.count, 3)
+        XCTAssertTrue(errors.allSatisfy { ($0 as? URLError)?.code == .cancelled })
+        XCTAssertTrue(errors.allSatisfy { ClientError.isEphemeral(error: $0) })
+        XCTAssertNotCall("encodeRequest(for:completion:)", on: encoder)
+    }
+
+    func test_flushRequestsQueue_queuesRequestsThatNeverRan_forTheNextConnection() {
+        nonisolated(unsafe) var queuedPaths: [EndpointPath] = []
+        createClient(queueOfflineRequest: { endpoint in
+            queuedPaths.append(endpoint.path)
+        })
+        apiClient.enterRecoveryMode()
+
+        let cid = ChannelId(type: .messaging, id: "flushed")
+        let completed = expectation(description: "flushed send completes")
+        apiClient.request(endpoint: Endpoint<TestUser>.mock(path: .sendMessage(cid))) { _ in
+            completed.fulfill()
+        }
+
+        apiClient.flushRequestsQueue()
+        apiClient.exitRecoveryMode()
+
+        wait(for: [completed], timeout: defaultTimeout)
+        XCTAssertEqual(queuedPaths, [.sendMessage(cid)])
+    }
+
+    func test_flushRequestsQueue_completesUploadThatNeverRan_withCancelledError() {
+        apiClient.enterRecoveryMode()
+
+        let completed = expectation(description: "flushed upload completes")
+        nonisolated(unsafe) var receivedError: Error?
+        apiClient.uploadAttachment(AnyChatMessageAttachment.dummy(), progress: nil) { result in
+            receivedError = result.error
+            completed.fulfill()
+        }
+
+        apiClient.flushRequestsQueue()
+        apiClient.exitRecoveryMode()
+
+        wait(for: [completed], timeout: defaultTimeout)
+        XCTAssertEqual((receivedError as? URLError)?.code, .cancelled)
+        XCTAssertNotCall("uploadAttachment(_:options:completion:)", on: cdnStorage)
+    }
+
     // MARK: - Recovery mode
 
     func test_whenInRecoveryModeRegularRequestsShouldNotGoThrough() {

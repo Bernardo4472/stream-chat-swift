@@ -24,6 +24,37 @@ final class AsyncOperation_Tests: XCTestCase {
         }
     }
 
+    func test_operationCancelledBeforeStart_callsCancellationHandlerOnce_andSkipsExecution() {
+        nonisolated(unsafe) var executions = 0
+        nonisolated(unsafe) var cancellations = 0
+        let operation = AsyncOperation { _, completion in
+            executions += 1
+            completion(.continue)
+        }
+        operation.onCancelledBeforeStart = { cancellations += 1 }
+
+        operation.cancel()
+        operation.start()
+        operation.start()
+
+        XCTAssertEqual(executions, 0)
+        XCTAssertEqual(cancellations, 1)
+        XCTAssertTrue(operation.isFinished)
+    }
+
+    func test_operationThatRuns_doesNotCallCancellationHandler() {
+        nonisolated(unsafe) var cancellations = 0
+        let operation = AsyncOperation { _, completion in
+            completion(.continue)
+        }
+        operation.onCancelledBeforeStart = { cancellations += 1 }
+
+        waitForOperationToFinish(operation)
+        operation.cancel()
+
+        XCTAssertEqual(cancellations, 0)
+    }
+
     func test_operationDoesNotRetry_whenValueIsNotPassed() {
         var operationBlockCalls = 0
         let operation = AsyncOperation { _, completion in

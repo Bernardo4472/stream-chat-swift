@@ -82,6 +82,13 @@ class APIClient: @unchecked Sendable {
         completion: @escaping @Sendable (Result<Response, Error>) -> Void
     ) {
         let requestOperation = operation(endpoint: endpoint, isRecoveryOperation: false, completion: completion)
+        requestOperation.onCancelledBeforeStart = { [weak self] in
+            // Dropped by `flushRequestsQueue()` (a disconnect) before it ran: treat it like a request
+            // that ran out of connection retries, so it is queued for the next connection and its
+            // caller hears back. A send that never completes blocks its channel's message queue.
+            self?.queueOfflineRequest?(endpoint.withDataResponse)
+            completion(.failure(URLError(.cancelled)))
+        }
         operationQueue.addOperation(requestOperation)
     }
 
@@ -324,6 +331,9 @@ class APIClient: @unchecked Sendable {
                 }
             }
         }
+        downloadOperation.onCancelledBeforeStart = {
+            completion(URLError(.cancelled))
+        }
         operationQueue.addOperation(downloadOperation)
     }
     
@@ -354,6 +364,9 @@ class APIClient: @unchecked Sendable {
                     done(.continue)
                 }
             }
+        }
+        uploadOperation.onCancelledBeforeStart = {
+            completion(.failure(URLError(.cancelled)))
         }
         operationQueue.addOperation(uploadOperation)
     }
