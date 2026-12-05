@@ -723,7 +723,7 @@ extension NSManagedObjectContext: MessageDatabaseSession {
         message.command = command
         message.args = arguments
         message.parentMessageId = parentMessageId
-        message.extraData = try JSONEncoder.default.encode(extraData)
+        message.extraData = try JSONEncoder.database.encode(extraData)
         message.isSilent = isSilent
         message.skipPush = skipPush
         message.skipEnrichUrl = skipEnrichUrl
@@ -831,7 +831,7 @@ extension NSManagedObjectContext: MessageDatabaseSession {
         message.command = command
         message.args = arguments
         message.parentMessageId = parentMessageId
-        message.extraData = try JSONEncoder.default.encode(extraData)
+        message.extraData = try JSONEncoder.database.encode(extraData)
         message.isSilent = isSilent
         message.skipPush = false
         message.skipEnrichUrl = false
@@ -917,7 +917,7 @@ extension NSManagedObjectContext: MessageDatabaseSession {
         }
 
         do {
-            dto.extraData = try JSONEncoder.default.encode(payload.extraData)
+            dto.extraData = try JSONEncoder.database.encode(payload.extraData)
         } catch {
             log.error(
                 "Failed to decode extra payload for Message with id: <\(dto.id)>, using default value instead. "
@@ -1245,7 +1245,7 @@ extension NSManagedObjectContext: MessageDatabaseSession {
         }
 
         do {
-            dto.extraData = try JSONEncoder.default.encode(draftDetailsPayload.extraData)
+            dto.extraData = try JSONEncoder.database.encode(draftDetailsPayload.extraData)
         } catch {
             log.error(
                 "Failed to decode extra payload for Message with id: <\(dto.id)>, using default value instead. "
@@ -1393,7 +1393,7 @@ extension NSManagedObjectContext: MessageDatabaseSession {
         }
 
         dto.score = Int64(score)
-        dto.extraData = try JSONEncoder.default.encode(extraData)
+        dto.extraData = try JSONEncoder.database.encode(extraData)
         dto.localState = localState
 
         let reactionId = dto.id

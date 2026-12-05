@@ -245,7 +245,7 @@ extension CurrentUserDTO {
             return try? JSONDecoder.default.decode([String: Int].self, from: unreadGroupedChannelsCounts)
         }
         set {
-            unreadGroupedChannelsCounts = newValue.flatMap { try? JSONEncoder.default.encode($0) }
+            unreadGroupedChannelsCounts = newValue.flatMap { try? JSONEncoder.database.encode($0) }
         }
     }
 }

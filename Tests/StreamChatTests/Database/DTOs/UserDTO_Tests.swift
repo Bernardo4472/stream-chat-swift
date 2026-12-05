@@ -160,6 +160,43 @@ final class UserDTO_Tests: XCTestCase {
         XCTAssertFalse(user.hasPersistentChangedValues)
     }
 
+    /// Mecca fork: a payload whose extra data is an equal dictionary in a new instance (as every decoded event is)
+    /// must not read as a change. It did: keys were written in the instance's iteration order, so `UserDTO.willSave`
+    /// touched every channel of the user on every save.
+    func test_DTO_updateFromEqualExtraDataInANewDictionary_doesNotProduceChanges() throws {
+        let userId = UUID().uuidString
+        let payload: UserPayload = .dummy(userId: userId, extraData: Self.manyKeyExtraData())
+        try database.writeSynchronously { session in
+            try session.saveUser(payload: payload)
+        }
+
+        for _ in 0..<5 {
+            let again: UserPayload = .init(
+                id: payload.id, name: payload.name, imageURL: payload.imageURL, role: payload.role,
+                teamsRole: payload.teamsRole, createdAt: payload.createdAt, updatedAt: payload.updatedAt,
+                deactivatedAt: payload.deactivatedAt, lastActiveAt: payload.lastActiveAt, isOnline: payload.isOnline,
+                isInvisible: payload.isInvisible, isBanned: payload.isBanned, teams: payload.teams,
+                language: payload.language, avgResponseTime: payload.avgResponseTime,
+                extraData: Self.manyKeyExtraData(reversed: true)
+            )
+            let user = try database.viewContext.saveUser(payload: again)
+            XCTAssertFalse(user.hasPersistentChangedValues, "changed: \(user.changedValues().keys.sorted())")
+            database.viewContext.rollback()
+        }
+    }
+
+    /// Twenty keys, one nested object, built key by key into a fresh dictionary each call.
+    static func manyKeyExtraData(reversed: Bool = false) -> [String: RawJSON] {
+        var keys = (0..<20).map { "key_\($0)" }
+        if reversed { keys.reverse() }
+        var data: [String: RawJSON] = [:]
+        for key in keys { data[key] = .string("value of \(key)") }
+        var nested: [String: RawJSON] = [:]
+        for key in keys { nested[key] = .number(Double(key.count)) }
+        data["nested"] = .dictionary(nested)
+        return data
+    }
+
     func test_userWithUserListQuery_isSavedAndLoaded() {
         let query = UserListQuery(filter: .query(.name, text: "a"))
 

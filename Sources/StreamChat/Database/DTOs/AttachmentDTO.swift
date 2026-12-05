@@ -173,7 +173,7 @@ extension NSManagedObjectContext: AttachmentDatabaseSession {
         let dto = AttachmentDTO.loadOrCreate(id: id, context: self)
 
         dto.attachmentType = payload.type
-        dto.data = try JSONEncoder.default.encode(payload.payload)
+        dto.data = try JSONEncoder.database.encode(payload.payload)
         dto.message = messageDTO
 
         // Keep local state for downloaded attachments

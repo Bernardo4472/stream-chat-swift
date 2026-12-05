@@ -163,7 +163,7 @@ extension NSManagedObjectContext {
         pollDto.votingVisibility = payload.votingVisibility
         
         if let custom = payload.custom, !custom.isEmpty {
-            pollDto.custom = try JSONEncoder.default.encode(custom)
+            pollDto.custom = try JSONEncoder.database.encode(custom)
         } else {
             pollDto.custom = nil
         }

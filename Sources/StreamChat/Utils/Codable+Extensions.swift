@@ -31,6 +31,22 @@ extension JSONEncoder {
     static let stream: JSONEncoder = streamCore
 }
 
+extension JSONEncoder {
+    /// Encodes custom data (`[String: RawJSON]` and the like) that is saved in the database, with sorted keys.
+    ///
+    /// Mecca fork: `JSONEncoder.default` writes a dictionary's keys in iteration order, and every Swift dictionary
+    /// instance iterates in its own order. So the same payload saved twice produced different bytes, Core Data saw a
+    /// changed value on every save, and `UserDTO.willSave` touched every channel the user is a member of. On a Mac
+    /// with ~250 channels that rebuilt the whole channel list ~90 times in 100 s (owner recording 2026-12-05,
+    /// 23,616 `ChatChannel` conversions). Sorted keys make equal values equal bytes. Only for values with no `Date`
+    /// in them: this encoder keeps Foundation's default date strategy, not `.stream`.
+    static let database: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }()
+}
+
 // MARK: - Helper AnyEncodable
 
 struct AnyEncodable: Encodable, Sendable {

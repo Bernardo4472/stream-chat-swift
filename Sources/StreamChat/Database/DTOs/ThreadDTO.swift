@@ -267,7 +267,7 @@ extension NSManagedObjectContext {
 
         let extraData: Data
         do {
-            extraData = try JSONEncoder.default.encode(payload.extraData)
+            extraData = try JSONEncoder.database.encode(payload.extraData)
         } catch {
             extraData = Data()
         }
@@ -333,7 +333,7 @@ extension NSManagedObjectContext {
 
         let extraData: Data
         do {
-            extraData = try JSONEncoder.default.encode(partialPayload.extraData)
+            extraData = try JSONEncoder.database.encode(partialPayload.extraData)
         } catch {
             extraData = Data()
         }

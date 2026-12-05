@@ -170,7 +170,7 @@ extension NSManagedObjectContext {
         dto.score = Int64(clamping: payload.score)
         dto.createdAt = payload.createdAt.bridgeDate
         dto.updatedAt = payload.updatedAt.bridgeDate
-        dto.extraData = try JSONEncoder.default.encode(payload.extraData)
+        dto.extraData = try JSONEncoder.database.encode(payload.extraData)
         dto.localState = nil
         dto.version = nil
 

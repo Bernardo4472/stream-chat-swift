@@ -162,7 +162,7 @@ extension NSManagedObjectContext: UserDatabaseSession {
         }
 
         do {
-            dto.extraData = try JSONEncoder.default.encode(payload.extraData)
+            dto.extraData = try JSONEncoder.database.encode(payload.extraData)
         } catch {
             log.error(
                 "Failed to decode extra payload for User with id: <\(payload.id)>, using default value instead. "

@@ -94,7 +94,7 @@ extension NSManagedObjectContext {
         )
         dto.text = payload.text
         if let custom = payload.custom, !custom.isEmpty {
-            dto.custom = try JSONEncoder.default.encode(custom)
+            dto.custom = try JSONEncoder.database.encode(custom)
         } else {
             dto.custom = nil
         }

@@ -131,7 +131,7 @@ class MessageUpdater: Worker, @unchecked Sendable {
                 messageDTO.updatedAt = newUpdatedAt
 
                 messageDTO.text = text
-                let encodedExtraData = extraData.map { try? JSONEncoder.default.encode($0) } ?? messageDTO.extraData
+                let encodedExtraData = extraData.map { try? JSONEncoder.database.encode($0) } ?? messageDTO.extraData
                 messageDTO.extraData = encodedExtraData
 
                 messageDTO.localMessageState = localState

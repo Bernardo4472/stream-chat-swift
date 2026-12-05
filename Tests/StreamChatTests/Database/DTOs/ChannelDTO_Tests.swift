@@ -915,6 +915,25 @@ final class ChannelDTO_Tests: XCTestCase {
         XCTAssertFalse(channel.hasPersistentChangedValues)
     }
 
+    /// Mecca fork: equal channel extra data in a new dictionary instance must not read as a change.
+    func test_DTO_updateFromEqualExtraDataInANewDictionary_doesNotProduceChanges() throws {
+        let channelId: ChannelId = .unique
+        let payload = ChannelDetailPayload.dummy(cid: channelId, extraData: UserDTO_Tests.manyKeyExtraData())
+        try database.writeSynchronously { session in
+            try session.saveChannel(payload: payload, query: nil, cache: nil)
+        }
+
+        for _ in 0..<5 {
+            let again = ChannelDetailPayload.dummy(
+                cid: channelId, name: payload.name, imageURL: payload.imageURL,
+                extraData: UserDTO_Tests.manyKeyExtraData(reversed: true)
+            )
+            let channel = try database.viewContext.saveChannel(payload: again, query: nil, cache: nil)
+            XCTAssertFalse(channel.changedValues().keys.contains("extraData"))
+            database.viewContext.rollback()
+        }
+    }
+
     func test_defaultExtraDataIsUsed_whenExtraDataDecodingFails() throws {
         let channelId: ChannelId = .unique
 
